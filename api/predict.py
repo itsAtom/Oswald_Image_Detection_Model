@@ -6,8 +6,10 @@ import io
 import json
 import base64
 
-model = YOLO("exp-2.pt")
+from pathlib import Path
 
+MODEL_PATH = Path(__file__).resolve().parent.parent / "exp-2.pt"
+model = YOLO(str(MODEL_PATH))
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
