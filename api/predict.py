@@ -5,13 +5,13 @@ from PIL import Image
 import io
 import json
 import base64
-
 from pathlib import Path
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "exp-2.pt"
 model = YOLO(str(MODEL_PATH))
 
-class handler(BaseHTTPRequestHandler):
+
+class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             content_length = int(self.headers["Content-Length"])
@@ -52,4 +52,3 @@ class handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "error": str(e)
             }).encode())
-
