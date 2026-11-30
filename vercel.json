@@ -1,14 +1,15 @@
+
 {
   "version": 2,
   "functions": {
-    "api/predict.py": {
+    "api/index.py": {
       "maxDuration": 60
     }
   },
   "routes": [
     {
       "src": "/api/predict",
-      "dest": "/api/predict.py"
+      "dest": "/api/index.py"
     },
     {
       "src": "/(.*)",
@@ -16,4 +17,3 @@
     }
   ]
 }
-
