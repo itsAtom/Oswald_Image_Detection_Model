@@ -1,1 +1,144 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oswald AI Detection</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="container">
+        <header>
+            <span class="tag">AI POWERED COMPUTER VISION</span>
+            <h1>Oswald <span>Detection</span></h1>
+            <p>Upload an image and let the trained AI model identify Oswald.</p>
+        </header>
+
+        <section class="upload-card">
+            <label for="imageInput" class="upload-area">
+                <div class="upload-icon">↑</div>
+                <h2>Upload an image</h2>
+                <p>Choose an image from your device</p>
+                <span class="browse-btn">Choose Image</span>
+            </label>
+
+            <input type="file" id="imageInput" accept="image/*" hidden>
+
+            <div id="previewContainer" class="preview-container hidden">
+                <canvas id="previewCanvas"></canvas>
+                <button id="detectBtn">Run Detection</button>
+            </div>
+
+            <div id="loading" class="hidden">
+                <div class="loader"></div>
+                <p>Analysing image...</p>
+            </div>
+
+            <div id="result" class="result hidden"></div>
+        </section>
+
+        <footer>
+            <p>Powered by YOLO Object Detection</p>
+        </footer>
+    </main>
+
+    <script>
+        const imageInput = document.getElementById("imageInput");
+        const previewContainer = document.getElementById("previewContainer");
+        const canvas = document.getElementById("previewCanvas");
+        const ctx = canvas.getContext("2d");
+        const detectBtn = document.getElementById("detectBtn");
+        const loading = document.getElementById("loading");
+        const result = document.getElementById("result");
+
+        let selectedImage = null;
+
+        imageInput.addEventListener("change", () => {
+            const file = imageInput.files[0];
+            if (!file) return;
+
+            selectedImage = file;
+            const image = new Image();
+
+            image.onload = () => {
+                canvas.width = image.width;
+                canvas.height = image.height;
+                ctx.drawImage(image, 0, 0);
+                previewContainer.classList.remove("hidden");
+                result.classList.add("hidden");
+            };
+
+            image.src = URL.createObjectURL(file);
+        });
+
+        detectBtn.addEventListener("click", async () => {
+            if (!selectedImage) return;
+
+            loading.classList.remove("hidden");
+            result.classList.add("hidden");
+            detectBtn.disabled = true;
+
+            try {
+                const reader = new FileReader();
+
+                const imageData = await new Promise((resolve, reject) => {
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(selectedImage);
+                });
+
+                const response = await fetch("/api/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ image: imageData })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Detection failed");
+                }
+
+                const image = new Image();
+                image.onload = () => {
+                    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+                    data.detections.forEach(detection => {
+                        const [x1, y1, x2, y2] = detection.coordinates;
+
+                        ctx.strokeStyle = "#16a34a";
+                        ctx.lineWidth = Math.max(3, canvas.width / 250);
+                        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+                        ctx.fillStyle = "#16a34a";
+                        ctx.font = `bold ${Math.max(16, canvas.width / 40)}px Arial`;
+                        ctx.fillText(
+                            `Oswald ${(detection.confidence * 100).toFixed(1)}%`,
+                            x1,
+                            Math.max(20, y1 - 8)
+                        );
+                    });
+
+                    result.classList.remove("hidden");
+                    result.innerHTML = data.detections.length
+                        ? `<h3>Detection successful</h3><p>Found Oswald ${data.detections.length} time(s) in this image.</p>`
+                        : `<h3>No detection found</h3><p>The model did not identify Oswald in this image.</p>`;
+                };
+
+                image.src = imageData;
+
+            } catch (error) {
+                result.classList.remove("hidden");
+                result.innerHTML = `<h3>Something went wrong</h3><p>${error.message}</p>`;
+            } finally {
+                loading.classList.add("hidden");
+                detectBtn.disabled = false;
+            }
+        });
+    </script>
+
+</body>
+</html>
+
